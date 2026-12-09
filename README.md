@@ -1,6 +1,6 @@
 # Simple Drive
 
-[![CI](https://github.com/YOUR_GITHUB_USERNAME/simple_drive/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/simple_drive/actions/workflows/ci.yml)
+[![CI](https://github.com/baderalshuraie/simple_drive/actions/workflows/ci.yml/badge.svg)](https://github.com/baderalshuraie/simple_drive/actions/workflows/ci.yml)
 
 A Ruby on Rails API for storing and retrieving blobs of data by id. One HTTP interface sits in front of four interchangeable storage backends:
 
