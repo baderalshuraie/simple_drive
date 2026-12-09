@@ -14,7 +14,8 @@ module Storage
   ADAPTERS = {
     "s3" => "Storage::S3Adapter",
     "database" => "Storage::DatabaseAdapter",
-    "local" => "Storage::LocalAdapter"
+    "local" => "Storage::LocalAdapter",
+    "ftp" => "Storage::FtpAdapter"
   }.freeze
 
   def self.backend_name
