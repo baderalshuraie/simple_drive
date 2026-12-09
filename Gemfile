@@ -37,3 +37,8 @@ group :development, :test do
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
 end
+
+group :test do
+  # Stub HTTP requests in the S3 adapter's unit tests
+  gem "webmock"
+end
