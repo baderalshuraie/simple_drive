@@ -1,0 +1,58 @@
+# Local backing services for development and the optional live tests.
+#   docker compose up -d
+#
+# MinIO  -> S3-compatible API on http://localhost:9000 (web console on :9001)
+# FTP    -> ftp://localhost:21 (passive ports 21000-21010)
+#
+# Credentials come from .env (copy .env.example); the defaults below are for
+# local use only.
+#
+# MinIO no longer publishes images on Docker Hub, so these use Chainguard's builds.
+
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "/usr/bin/minio", "--version"]
+      interval: 5s
+      retries: 5
+
+  # One-shot job: create the bucket, then exit.
+  minio-setup:
+    image: pgsty/mc:latest # community build of the MinIO client (has a shell)
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        until mc alias set local http://minio:9000 "$$ACCESS" "$$SECRET" >/dev/null 2>&1; do sleep 1; done;
+        mc mb --ignore-existing local/"$$BUCKET"
+    environment:
+      ACCESS: ${S3_ACCESS_KEY_ID:-minioadmin}
+      SECRET: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+      BUCKET: ${S3_BUCKET:-simple-drive}
+
+  ftp:
+    image: delfer/alpine-ftp-server:latest
+    environment:
+      # Format: name|password|home-dir
+      USERS: "${FTP_USER:-ftpuser}|${FTP_PASSWORD:-ftppass}|/ftp/${FTP_USER:-ftpuser}"
+      ADDRESS: localhost
+      MIN_PORT: "21000"
+      MAX_PORT: "21010"
+    ports:
+      - "21:21"
+      - "21000-21010:21000-21010"
+
+volumes:
+  minio-data:
