@@ -1,7 +1,16 @@
 source "https://rubygems.org"
 
-# Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 8.1.4", ">= 8.1.4.1"
+# Only the Rails frameworks this API loads (see config/application.rb),
+# instead of the "rails" meta-gem, which would also pull in Active Storage,
+# Action Mailer, Action Cable, etc. None of those are used.
+RAILS_VERSION = [ "~> 8.1.4", ">= 8.1.4.1" ].freeze
+gem "railties", *RAILS_VERSION
+gem "activesupport", *RAILS_VERSION
+gem "activemodel", *RAILS_VERSION
+gem "activejob", *RAILS_VERSION
+gem "activerecord", *RAILS_VERSION
+gem "actionpack", *RAILS_VERSION
+gem "actionview", *RAILS_VERSION
 # Use sqlite3 as the database for Active Record
 gem "sqlite3", ">= 2.1"
 # Use the Puma web server [https://github.com/puma/puma]
