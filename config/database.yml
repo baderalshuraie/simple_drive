@@ -1,31 +1,56 @@
 # SQLite. Versions 3.8.0 and up are supported.
 #   gem install sqlite3
 #
-#   Ensure the SQLite 3 gem is defined in your Gemfile
-#   gem "sqlite3"
+# Two logical databases:
 #
+#   primary       the app database: the blobs metadata table, and by default
+#                 also blob_data (the Database storage backend's table).
+#   blob_storage  only when DB_STORAGE_URL is set: a separate database that
+#                 holds blob_data instead (see app/models/blob_storage_record.rb).
+#                 Any database Rails supports, e.g.
+#                   sqlite3:storage/blob_storage.sqlite3
+#                   postgres://user:pass@host:5432/blob_storage  (add the "pg" gem)
+<% blob_storage_url = ENV["DB_STORAGE_URL"].presence %>
 default: &default
   adapter: sqlite3
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
 
 development:
-  <<: *default
-  database: storage/development.sqlite3
+  primary:
+    <<: *default
+    database: storage/development.sqlite3
+<% if blob_storage_url %>
+  blob_storage:
+    url: <%= blob_storage_url.to_json %>
+    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+    migrations_paths: db/blob_storage_migrate
+    schema_dump: false # optional database: built from migrations, no committed schema file
+<% end %>
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
-  <<: *default
-  database: storage/test.sqlite3
+  primary:
+    <<: *default
+    database: storage/test.sqlite3
+<% if blob_storage_url %>
+  blob_storage:
+    url: <%= blob_storage_url.to_json %>
+    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+    migrations_paths: db/blob_storage_migrate
+    schema_dump: false # optional database: built from migrations, no committed schema file
+<% end %>
 
-# SQLite3 write its data on the local filesystem, as such it requires
-# persistent disks. If you are deploying to a managed service, you should
-# make sure it provides disk persistence, as many don't.
-#
-# Similarly, if you deploy your application as a Docker container, you must
-# ensure the database is located in a persisted volume.
 production:
-  <<: *default
-  # database: path/to/persistent/storage/production.sqlite3
+  primary:
+    <<: *default
+    database: storage/production.sqlite3
+<% if blob_storage_url %>
+  blob_storage:
+    url: <%= blob_storage_url.to_json %>
+    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+    migrations_paths: db/blob_storage_migrate
+    schema_dump: false # optional database: built from migrations, no committed schema file
+<% end %>

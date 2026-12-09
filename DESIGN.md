@@ -44,7 +44,7 @@ The adapters are interchangeable, and the tests check that. `test/support/storag
    2. `adapter.store(id, bytes)`. If this raises, the transaction rolls back and **no metadata row is left behind** (→ 502).
 4. 201 with id, size and created_at.
 
-With the database backend, both inserts share the transaction, so they are fully atomic. With external backends, one edge case remains: if storing succeeds but the final `COMMIT` fails, the bytes stay behind with no metadata pointing to them. They are invisible to the API, and a cleanup job could remove them.
+With the database backend in its default mode (same database), both inserts share the transaction, so they are fully atomic. With `DB_STORAGE_URL` set, `blob_data` is in another database and behaves like an external backend. With external backends, one edge case remains: if storing succeeds but the final `COMMIT` fails, the bytes stay behind with no metadata pointing to them. They are invisible to the API, and a cleanup job could remove them.
 
 **GET /v1/blobs/\*id**
 
@@ -57,7 +57,7 @@ With the database backend, both inserts share the transaction, so they are fully
 
 | Adapter  | Object name | Notes |
 |----------|-------------|-------|
-| Database | `blob_data.blob_id = id` | Separate table, binary column, no foreign key to `blobs`: it plays the role of an external store. |
+| Database | `blob_data.blob_id = id` | Separate table, binary column, no foreign key to `blobs`: it plays the role of an external store. By default it lives in the app database. If `DB_STORAGE_URL` is set, `BlobStorageRecord` uses `connects_to` to put it in that separate database (Rails multiple databases), and the adapter code doesn't change. |
 | Local    | `<root>/ab/cd/SHA256(id)` | Hashing makes path traversal impossible and handles any characters. Two levels of subdirectories keep directories small. Write to a temp file, then `rename` (atomic). |
 | S3       | `<endpoint>/<bucket>/SHA256(id)` | Path-style URLs for MinIO. Hashing needed: MinIO returns 400 for keys containing `..` or `//`, and keys are limited to 1024 bytes. |
 | FTP      | `SHA256(id)` in the configured directory | Passive, binary. Upload to a temp name, then `RNFR`/`RNTO`. Reply code 550 → `NotFoundError`. |

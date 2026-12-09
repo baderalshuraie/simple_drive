@@ -93,7 +93,19 @@ Each blob records which backend stored it, so blobs saved before a change of `ST
 |----------------------|-----------------------------|-------|
 | `LOCAL_STORAGE_PATH` | `/home/john/server_storage` | The only setting. Relative paths are resolved from the app root. Created if missing. |
 
-**database**: no settings. Uses the `blob_data` table in the app's database.
+**database**
+
+| Variable         | Example                                  | Notes |
+|------------------|------------------------------------------|-------|
+| `DB_STORAGE_URL` | `sqlite3:storage/blob_storage.sqlite3`   | Optional. **Blank (default):** bytes go to the `blob_data` table in the app's own database. **Set:** `blob_data` lives in that separate database instead. |
+
+When `DB_STORAGE_URL` is set, `config/database.yml` adds a second database named `blob_storage`, and `BlobStorageRecord` connects to it using Rails' multiple-database support (`connects_to`). Create its table once:
+
+```bash
+DB_STORAGE_URL=sqlite3:storage/blob_storage.sqlite3 bin/rails db:prepare   # or put it in .env
+```
+
+The URL can point at any database Rails supports. For PostgreSQL or MySQL, add the `pg` or `mysql2` gem. Either way, the `blobs` metadata table always stays in the app database.
 
 **s3**
 
@@ -215,6 +227,7 @@ bin/rails test                  # unit + request tests (no network needed)
 | `test/services/storage/s3/signer_test.rb` | SigV4 signer, checked against the **example requests and signatures published by AWS**. |
 | `test/services/storage/s3_adapter_test.rb` | S3 adapter against a WebMock fake S3 that verifies each request's signature. |
 | `test/integration/blobs_api_test.rb` | Both endpoints: the brief's exact response format, path ids, 400/401/404/409/422/500/502, auth, rollback when storage fails. |
+| `test/services/storage/database_adapter_separate_db_test.rb` | Boots the app with `DB_STORAGE_URL` set and checks, by reading the SQLite file directly, that bytes land in the separate database and not the app database. |
 | `test/services/storage_test.rb`, `test/models/` | Backend selection, interface conformance, metadata model. |
 
 **Live tests** run against the real MinIO and FTP servers. They are skipped unless `LIVE_TESTS=1` is set:
@@ -255,4 +268,6 @@ app/services/storage/{s3,database,local,ftp}_adapter.rb
 app/services/storage/s3/signer.rb           AWS Signature V4
 app/models/blob.rb                          metadata (blobs table)
 app/models/blob_data.rb                     database backend storage (blob_data table)
+app/models/blob_storage_record.rb           connects blob_data to DB_STORAGE_URL when set
+db/blob_storage_migrate/                    migrations for the optional separate database
 ```
