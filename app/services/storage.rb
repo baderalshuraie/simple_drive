@@ -12,6 +12,7 @@ module Storage
   # Backend name (as used in STORAGE_BACKEND and the blobs.backend column)
   # => adapter class name. Adding a backend means adding one line here.
   ADAPTERS = {
+    "database" => "Storage::DatabaseAdapter",
     "local" => "Storage::LocalAdapter"
   }.freeze
 
