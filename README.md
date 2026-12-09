@@ -1,5 +1,7 @@
 # Simple Drive
 
+[![CI](https://github.com/YOUR_GITHUB_USERNAME/simple_drive/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/simple_drive/actions/workflows/ci.yml)
+
 A Ruby on Rails API for storing and retrieving blobs of data by id. One HTTP interface sits in front of four interchangeable storage backends:
 
 | Backend    | Where the bytes go                                                   |
@@ -240,6 +242,8 @@ LIVE_TESTS=1 bin/rails test test/live
 They run the adapter contract on MinIO and FTP, and a full HTTP round trip through each of the four backends.
 
 Linting and security scans: `bin/rubocop`, `bin/brakeman`.
+
+**CI:** GitHub Actions (`.github/workflows/ci.yml`) runs `bin/rails test` (without the live tests) and `bin/rubocop` on every push and pull request.
 
 ---
 
